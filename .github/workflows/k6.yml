@@ -1,0 +1,65 @@
+
+name: K6 Performance Tests
+
+on:
+  push:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+jobs:
+  performance-test:
+    name: Execute K6 Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install K6
+        uses: grafana/setup-k6-action@v1
+
+      - name: Clone API
+        run: |
+          git clone https://github.com/tiagotaq/ecommerce_performance_lab_api.git api
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install API dependencies
+        working-directory: api
+        run: npm install
+
+      - name: Start API
+        working-directory: api
+        run: |
+          nohup npm start > api.log 2>&1 &
+
+      - name: Wait for API
+        run: |
+          for i in {1..30}; do
+            if curl -fsS http://localhost:3000/status; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat api/api.log
+          exit 1
+
+      - name: Run K6 performance tests
+        run: |
+          mkdir -p reports
+          k6 run \
+            --summary-export=reports/summary.json \
+            tests/performance.js
+
+      - name: Upload performance report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k6-performance-report
+          path: reports/
+          if-no-files-found: ignore

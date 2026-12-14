@@ -1,0 +1,19 @@
+
+# Variáveis de ambiente e credenciais
+.env
+
+# Dependências
+node_modules/
+
+# Logs
+*.log
+
+# Relatórios gerados pelo K6
+reports/*
+
+# Mantém a pasta reports no Git
+!reports/.gitkeep
+
+# Arquivos do sistema
+.DS_Store
+Thumbs.db
